@@ -1,18 +1,30 @@
 # File Converter Package
 
-> Experimental Python utilities for converting XML and JSON data toward AWS DynamoDB workflows.
+Small, dependency-light Python utilities for converting XML and JSON data into formats suitable for AWS DynamoDB workflows.
 
-This repository contains early scripts for XML-to-JSON conversion and DynamoDB-style JSON serialization, with exploratory hooks for Excel and CSV input.
+## Included tools
 
-## Included scripts
+- `Jsonconvert.py` — convert XML into readable JSON without modifying the source file.
+- `DynamoDBConverter.py` — convert ordinary JSON into DynamoDB AttributeValue JSON.
+- `tests/test_converters.py` — regression coverage for both converters.
 
-- `Jsonconvert.py` — early XML-to-JSON conversion utility.
-- `DynamoDBConverter.py` — experimental JSON conversion and future DynamoDB upload wrapper.
+## Quick start
 
-## Repository status
+```bash
+python3 -m pip install -r requirements.txt
 
-This is an archival prototype, not a maintained package. The scripts contain unfinished paths, hard-coded local assumptions, and no automated test suite. Review and refactor before using them with production data or AWS credentials.
+python3 Jsonconvert.py input.xml --output output.json
+python3 DynamoDBConverter.py input.json --output dynamodb.json
 
-## Historical context
+python3 -m unittest discover -s tests -v
+```
 
-The repository records an early stage of cloud-data tooling work: normalizing files, preparing JSON, and eventually loading structured data into DynamoDB.
+If no output path is supplied, each converter writes a sibling file with an appropriate `.json` suffix. Inputs are preserved.
+
+## Scope
+
+This is a focused utility repository, not an AWS deployment framework. The converters do not upload data, create tables, or handle credentials. Review generated output before loading it into a production table.
+
+## License
+
+No license file is currently included. Add a license before distributing a fork.
