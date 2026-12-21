@@ -1,87 +1,40 @@
+"""Convert plain JSON records to DynamoDB AttributeValue JSON."""
+
+import argparse
 import json
-import excel2json
-import time
-import uuid
+from pathlib import Path
+from typing import Any
 
-from datetime import datetime
-from decimal import Decimal
-from dynamodb_json import json_util as json
+from boto3.dynamodb.types import TypeSerializer
 
-class Dynamo_Upload:
-# --------- Launch Convert and upload App --------- #
 
-    def __init__(self,file):
-        print("Launch File Convert & Dynamo Upload App")
-        print("Converting file %s" % file)
+def convert_json(input_path: str | Path, output_path: str | Path | None = None) -> Path:
+    """Convert a JSON object or list without modifying the source file."""
+    source = Path(input_path)
+    if source.suffix.lower() != ".json":
+        raise ValueError(f"Expected a JSON file, got: {source}")
+    if not source.is_file():
+        raise FileNotFoundError(source)
 
-        self.Convert2Dynamodb(file)
+    destination = Path(output_path) if output_path else source.with_name(f"{source.stem}.dynamodb.json")
+    value: Any = json.loads(source.read_text(encoding="utf-8"))
+    serializer = TypeSerializer()
+    converted = [serializer.serialize(item) for item in value] if isinstance(value, list) else serializer.serialize(value)
+    destination.write_text(
+        json.dumps(converted, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
+    )
+    return destination
 
-        #self.AWSUpload(file)
 
-# --------- Convert File --------- #
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Convert JSON to DynamoDB AttributeValue JSON.")
+    parser.add_argument("input", type=Path, help="Path to the JSON file")
+    parser.add_argument("-o", "--output", type=Path, help="Destination JSON path")
+    args = parser.parse_args()
+    destination = convert_json(args.input, args.output)
+    print(f"Wrote {destination}")
+    return 0
 
-    def Convert_Exel2Json(self,file):
-        print("convert json to dynamo json")
-        file = str(file)
-        excel2json.convert_from_file(file)
-
-    def Convert_XML2Json(self,file,newName):
-        with open(file, 'r') as f:
-            data = f.read()
-            newdata = dumps(bf.data(fromstring(data)))
-
-        with open(newName, 'w+') as n:
-            n.write(newdata)
-        print("ok" , input ," has been converted to ", newName, flush=True)
-
-    def Convert_CSV2Json(self,file):
-        print("test")
-
-# --------- Convert to Dynamo json and Choose file --------- #
-
-    def Convert2Dynamodb(self,file):
-        with open(file ,"r") as json_file:
-            json_ = json_file.read()
-            obj = json.loads(json_)
-            dynamodb_json = json.dumps(obj)
-            json_file.close()
-
-        with open(file, "w+") as outfile:
-            outfile.write(dynamodb_json)
-            print(dynamodb_json)
-
-    def Choose_files(self,FileDir):
-        list=[]
-        entry = os.listdir(FileDir)
-        for i in entry:
-            if i.endswith('.xml'):
-                list.append(i)
-            if i.endswith('.xlsx'):
-                list.append(i)
-            if i.endswith('.csv'):
-                list.append(i)
-            if i.endswith('.json'):
-                list.append(i)
-
-        input = list[0]
-        input = str(input)
-        name, ext = os.path.splitext(input)
-        ext = str(ext)
-        newName = str(name+".json")
-
-        if ext ==".xlsx":
-            self.Convert_Exel2Json(input)
-        if ext ==".csv":
-            self.Convert_CSV2Json(input)
-        if ext ==".xml":
-            self.XML2Json(input,newName)
-        if ext =="json":
-            self.Convert2Dynamodb(input)
-
-# --------- send to AWS --------- #
-    def AWSUpload(self,file):
-        print("Uploading %s to Dynamodb" % file)
 
 if __name__ == "__main__":
-
-    Dynamo_Upload("new.json")
+    raise SystemExit(main())
